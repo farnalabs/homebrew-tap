@@ -30,24 +30,28 @@ cask "farna-control" do
 
   on_arm do
     sha256 "@@ARM_SHA@@"
+
     url "https://github.com/farnalabs/farna-control/releases/download/bundle-v#{version}/FarnaControl-#{version}-macos-arm64.dmg",
         verified: "github.com/farnalabs/farna-control/"
   end
   on_intel do
     sha256 "@@INTEL_SHA@@"
+
     url "https://github.com/farnalabs/farna-control/releases/download/bundle-v#{version}/FarnaControl-#{version}-macos-x86_64.dmg",
         verified: "github.com/farnalabs/farna-control/"
   end
 
   name "Farna Control"
   desc "Agent governance platform for agentic SDLC pipelines"
-  homepage "https://farna.dev"
+  homepage "https://farna.dev/"
 
   livecheck do
     url "https://github.com/farnalabs/farna-control/releases"
     regex(/bundle-v?(\\d+(?:\\.\\d+)+)/i)
     strategy :page_match
   end
+
+  depends_on :macos
 
   app "Farna Control.app"
 
