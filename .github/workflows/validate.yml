@@ -1,0 +1,58 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+  brew:
+    name: Brew cask checks
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Tap this repo
+        run: brew tap farnalabs/tap "$GITHUB_WORKSPACE"
+
+      - name: Audit cask
+        run: brew audit --cask --strict farnalabs/tap/farna-control
+
+      - name: Style cask
+        run: brew style Casks/farna-control.rb
+
+      - name: Seed user-data sentinel
+        run: mkdir -p "$HOME/Library/Application Support/Farna Control" && touch "$HOME/Library/Application Support/Farna Control/ci-sentinel"
+
+      - name: Install cask
+        run: brew install --cask farnalabs/tap/farna-control
+
+      - name: Assert app installed
+        run: test -d "/Applications/Farna Control.app"
+
+      - name: Uninstall cask
+        run: brew uninstall --cask farnalabs/tap/farna-control
+
+      - name: Assert app removed
+        run: test ! -d "/Applications/Farna Control.app"
+
+      - name: Assert user data preserved
+        run: test -f "$HOME/Library/Application Support/Farna Control/ci-sentinel"

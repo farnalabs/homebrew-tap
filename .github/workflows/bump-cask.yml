@@ -1,0 +1,130 @@
+name: Bump cask
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [release-published]
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve latest release
+        id: release
+        run: |
+          set -euo pipefail
+          RELEASE=$(gh api repos/farnalabs/farna-control/releases/latest)
+          TAG=$(printf '%s' "$RELEASE" | jq -r .tag_name)
+          if ! printf '%s' "$TAG" | grep -Eq '^bundle-v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Latest release tag '$TAG' is not of the form bundle-vX.Y.Z"
+            exit 1
+          fi
+          VERSION=${TAG#bundle-v}
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          printf '%s' "$RELEASE" > release.json
+
+      - name: Download SHA256SUMS
+        run: |
+          set -euo pipefail
+          URL=$(jq -r '.assets[] | select(.name=="SHA256SUMS") | .browser_download_url' release.json)
+          if [ -z "$URL" ] || [ "$URL" = "null" ]; then
+            echo "::error::SHA256SUMS asset not found on the latest release"
+            exit 1
+          fi
+          curl -fsSL "$URL" -o SHA256SUMS
+
+      - name: Extract and validate DMG digests
+        id: digests
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.release.outputs.version }}"
+          ARM_NAME="FarnaControl-${VERSION}-macos-arm64.dmg"
+          INTEL_NAME="FarnaControl-${VERSION}-macos-x86_64.dmg"
+          ARM_SHA=$(grep -F "$ARM_NAME" SHA256SUMS | awk '{print $1}' | head -n1)
+          INTEL_SHA=$(grep -F "$INTEL_NAME" SHA256SUMS | awk '{print $1}' | head -n1)
+          if ! printf '%s' "$ARM_SHA" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo "::error::arm64 digest missing or malformed for $ARM_NAME"
+            exit 1
+          fi
+          if ! printf '%s' "$INTEL_SHA" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo "::error::x86_64 digest missing or malformed for $INTEL_NAME"
+            exit 1
+          fi
+          echo "arm_sha=$ARM_SHA" >> "$GITHUB_OUTPUT"
+          echo "intel_sha=$INTEL_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Verify DMG assets are downloadable
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.release.outputs.tag }}"
+          VERSION="${{ steps.release.outputs.version }}"
+          for arch in arm64 x86_64; do
+            NAME="FarnaControl-${VERSION}-macos-${arch}.dmg"
+            URL="https://github.com/farnalabs/farna-control/releases/download/${TAG}/${NAME}"
+            CODE=$(curl -sIL -o /dev/null -w '%{http_code}' "$URL")
+            if [ "$CODE" != "200" ]; then
+              echo "::error::Asset $URL returned HTTP $CODE"
+              exit 1
+            fi
+            SIZE=$(jq -r --arg name "$NAME" '.assets[] | select(.name==$name) | .size' release.json)
+            if [ -z "$SIZE" ] || [ "$SIZE" = "null" ] || [ "$SIZE" -le 0 ]; then
+              echo "::error::Asset $NAME has no non-zero size in the release JSON"
+              exit 1
+            fi
+            LEN=$(curl -sIL "$URL" | tr -d '\r' | grep -i '^content-length:' | tail -n1 | awk '{print $2}')
+            if [ -n "$LEN" ] && [ "$LEN" -le 0 ]; then
+              echo "::error::HEAD reports a zero content-length for $URL"
+              exit 1
+            fi
+          done
+
+      - name: Update cask if needed
+        id: update
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.release.outputs.version }}"
+          ARM_SHA="${{ steps.digests.outputs.arm_sha }}"
+          INTEL_SHA="${{ steps.digests.outputs.intel_sha }}"
+          CURRENT=$(python3 scripts/render_cask.py --current)
+          if python3 -c "import sys; sys.path.insert(0, 'scripts'); import render_cask as r; sys.exit(0 if r.version_tuple('$VERSION') < r.version_tuple('$CURRENT') else 1)"; then
+            echo "::error::Release $VERSION is older than the committed $CURRENT; refusing to downgrade"
+            exit 1
+          fi
+          TMP=$(mktemp)
+          python3 scripts/render_cask.py \
+            --version "$VERSION" \
+            --arm-sha "$ARM_SHA" \
+            --intel-sha "$INTEL_SHA" \
+            --output "$TMP"
+          if cmp -s "$TMP" Casks/farna-control.rb; then
+            echo "::notice::Cask already current at ${VERSION}"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cp "$TMP" Casks/farna-control.rb
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.release.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/farna-control.rb
+          git commit -m "chore: bump farna-control cask to ${VERSION}"
+          git push origin HEAD:main
+          echo "::notice::Committed farna-control cask ${VERSION}"
