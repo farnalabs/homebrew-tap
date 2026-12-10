@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   bump:
@@ -17,7 +18,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -128,3 +129,14 @@ jobs:
           git commit -m "chore: bump farna-control cask to ${VERSION}"
           git push origin HEAD:main
           echo "::notice::Committed farna-control cask ${VERSION}"
+
+      # A push made with GITHUB_TOKEN does not create runs for other workflows,
+      # so the bump commit's own push triggers no Validate run. Dispatch it
+      # explicitly against main, which now points at the commit just pushed.
+      - name: Dispatch validation for the new head
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh workflow run validate.yml --repo "${GITHUB_REPOSITORY}" --ref main
