@@ -33,6 +33,9 @@ jobs:
       - name: Tap this repo
         run: brew tap farnalabs/tap "$GITHUB_WORKSPACE"
 
+      - name: Trust this tap
+        run: brew trust farnalabs/tap
+
       - name: Audit cask
         run: brew audit --cask --strict farnalabs/tap/farna-control
 
