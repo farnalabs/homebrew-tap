@@ -11,6 +11,7 @@ Run with ``python3 -m unittest discover -s tests -v``.
 from __future__ import annotations
 
 import os
+import re
 import unittest
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -57,11 +58,15 @@ class BumpDispatchTests(unittest.TestCase):
 
 class CheckoutMajorTests(unittest.TestCase):
     def test_workflows_use_current_checkout_major(self) -> None:
+        # A floor rather than an exact pin: Renovate owns further bumps, and an
+        # exact assertion would fail the moment it lands one (the tap already
+        # carries an open PR moving checkout to a newer major).
         for name in ("validate.yml", "bump-cask.yml"):
             with self.subTest(workflow=name):
                 text = read_workflow(name)
-                self.assertIn("actions/checkout@v5", text)
-                self.assertNotIn("actions/checkout@v4", text)
+                majors = [int(major) for major in re.findall(r"actions/checkout@v(\d+)", text)]
+                self.assertTrue(majors, f"{name} pins no actions/checkout version")
+                self.assertGreaterEqual(min(majors), 5, f"{name} still uses a pre-v5 actions/checkout")
 
 
 if __name__ == "__main__":
