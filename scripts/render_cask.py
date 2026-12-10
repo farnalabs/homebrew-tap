@@ -31,14 +31,12 @@ cask "farna-control" do
   on_arm do
     sha256 "@@ARM_SHA@@"
 
-    url "https://github.com/farnalabs/farna-control/releases/download/bundle-v#{version}/FarnaControl-#{version}-macos-arm64.dmg",
-        verified: "github.com/farnalabs/farna-control/"
+    url "https://github.com/farnalabs/farna-control/releases/download/bundle-v#{version}/FarnaControl-#{version}-macos-arm64.dmg"
   end
   on_intel do
     sha256 "@@INTEL_SHA@@"
 
-    url "https://github.com/farnalabs/farna-control/releases/download/bundle-v#{version}/FarnaControl-#{version}-macos-x86_64.dmg",
-        verified: "github.com/farnalabs/farna-control/"
+    url "https://github.com/farnalabs/farna-control/releases/download/bundle-v#{version}/FarnaControl-#{version}-macos-x86_64.dmg"
   end
 
   name "Farna Control"
