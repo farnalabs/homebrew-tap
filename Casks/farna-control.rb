@@ -2,12 +2,12 @@ cask "farna-control" do
   version "0.4.9"
 
   on_arm do
-    sha256 "1890085e227f5e317b23682e3adbbcd8b4f00399cd74bc9848809303f71477d4"
+    sha256 "2679a62fee1b7f3ffe0379531d28e95262a3a658c33eab14cfa9326eaf9d91f6"
 
     url "https://github.com/farnalabs/farna-control/releases/download/bundle-v#{version}/FarnaControl-#{version}-macos-arm64.dmg"
   end
   on_intel do
-    sha256 "961b951361d27f35a1ab2df809a1af2e68dc9dfc76d0890ef53a8297429d9c04"
+    sha256 "c64d25cd388a716e3de7af8dea9e44681b0d8810834b6d1a19defa0ac5e992a3"
 
     url "https://github.com/farnalabs/farna-control/releases/download/bundle-v#{version}/FarnaControl-#{version}-macos-x86_64.dmg"
   end
