@@ -56,6 +56,15 @@ class BumpDispatchTests(unittest.TestCase):
         self.assertIn("actions: write", on_permissions)
 
 
+class BumpReadmeTests(unittest.TestCase):
+    def test_bump_updates_and_commits_readme_examples(self) -> None:
+        # The cask bump must also refresh the README Development examples and
+        # commit them, or the examples drift on every release.
+        text = read_workflow("bump-cask.yml")
+        self.assertIn("update_readme_examples.py", text)
+        self.assertIn("git add Casks/farna-control.rb README.md", text)
+
+
 class CheckoutMajorTests(unittest.TestCase):
     def test_workflows_use_current_checkout_major(self) -> None:
         # A floor rather than an exact pin: Renovate owns further bumps, and an

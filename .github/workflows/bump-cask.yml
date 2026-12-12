@@ -110,13 +110,24 @@ jobs:
             --arm-sha "$ARM_SHA" \
             --intel-sha "$INTEL_SHA" \
             --output "$TMP"
-          if cmp -s "$TMP" Casks/farna-control.rb; then
-            echo "::notice::Cask already current at ${VERSION}"
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            exit 0
+          CASK_CHANGED=false
+          if ! cmp -s "$TMP" Casks/farna-control.rb; then
+            cp "$TMP" Casks/farna-control.rb
+            CASK_CHANGED=true
           fi
-          cp "$TMP" Casks/farna-control.rb
-          echo "changed=true" >> "$GITHUB_OUTPUT"
+          # The README Development examples drift too, so keep them in step
+          # with the cask on every bump. The updater fails loudly (exit 2) if
+          # the expected examples are missing or ambiguous.
+          python3 scripts/update_readme_examples.py \
+            --version "$VERSION" \
+            --arm-sha "$ARM_SHA" \
+            --intel-sha "$INTEL_SHA"
+          if [ "$CASK_CHANGED" = true ] || ! git diff --quiet -- Casks/farna-control.rb README.md; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Cask and README examples already current at ${VERSION}"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Commit and push
         if: steps.update.outputs.changed == 'true'
@@ -125,8 +136,8 @@ jobs:
           VERSION="${{ steps.release.outputs.version }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Casks/farna-control.rb
-          git commit -m "chore: bump farna-control cask to ${VERSION}"
+          git add Casks/farna-control.rb README.md
+          git commit -m "chore: sync farna-control cask and README examples to ${VERSION}"
           git push origin HEAD:main
           echo "::notice::Committed farna-control cask ${VERSION}"
 
