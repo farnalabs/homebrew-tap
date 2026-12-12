@@ -19,6 +19,13 @@ This downloads the signed, notarized, and stapled DMG and copies
 `Farna Control.app` into `/Applications`. The first install pulls a DMG of
 roughly 400 MB, so the download can take a while.
 
+## First launch and upgrades
+
+macOS asks for permission the first time the app opens, and again after each
+`brew upgrade --cask`, because Homebrew quarantines the download. Click Open in
+the dialog. The app does not run until you do, and the launcher splash waits
+behind that dialog.
+
 ## Upgrade
 
 ```sh
