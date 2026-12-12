@@ -23,10 +23,10 @@ roughly 400 MB, so the download can take a while.
 
 macOS asks for permission the first time the app opens, because Homebrew
 quarantines the download. Click Open in the dialog, and the app does not run
-until you do. After that, Homebrew carries the approval across `brew upgrade
---cask` when the new version is signed by the same developer, so the dialog
-normally does not appear again; if it cannot carry the approval, it warns during
-the upgrade and macOS may ask again at the next launch.
+until you do. After that, Homebrew carries the approval across
+`brew upgrade --cask` when the new version is signed by the same developer, so
+the dialog normally does not appear again; if it cannot carry the approval, it
+warns during the upgrade and macOS may ask again at the next launch.
 
 ## Upgrade
 
