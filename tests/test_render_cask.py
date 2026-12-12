@@ -6,6 +6,7 @@ No pytest dependency: run with ``python3 -m unittest discover -s tests -v``.
 from __future__ import annotations
 
 import os
+import re
 import sys
 import unittest
 
@@ -52,10 +53,24 @@ class RenderCaskTests(unittest.TestCase):
         self.assertEqual(rendered, read_fixture("expected_cask.rb"))
 
     def test_matches_committed_cask(self) -> None:
-        rendered = rc.render_cask(VERSION, ARM_SHA, INTEL_SHA)
+        # Derive the inputs from the committed cask itself so a version bump
+        # does not require editing this test. The invariant is that the
+        # committed cask is exactly what the renderer produces for the version
+        # and the two sha256 values it declares (arm first, intel second).
         committed_path = os.path.join(REPO_ROOT, "Casks", "farna-control.rb")
         with open(committed_path, encoding="utf-8") as handle:
-            self.assertEqual(rendered, handle.read())
+            committed = handle.read()
+
+        version_match = re.search(r'^\s*version "([^"]+)"', committed, re.MULTILINE)
+        self.assertIsNotNone(version_match, "committed cask has no version line")
+        assert version_match is not None  # narrowing for type checkers
+        version = version_match.group(1)
+
+        shas = re.findall(r'^\s*sha256 "([0-9a-f]{64})"', committed, re.MULTILINE)
+        self.assertEqual(len(shas), 2, "committed cask must declare exactly two sha256 values")
+        arm_sha, intel_sha = shas
+
+        self.assertEqual(rc.render_cask(version, arm_sha, intel_sha), committed)
 
     def test_render_ends_with_trailing_newline(self) -> None:
         rendered = rc.render_cask(VERSION, ARM_SHA, INTEL_SHA)
