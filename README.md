@@ -72,8 +72,8 @@ Render the cask from a version and two DMG hashes:
 ```sh
 python3 scripts/render_cask.py \
   --version 0.4.10 \
-  --arm-sha 00327cdd921f8603bfad2a206b614df521a0a8153c875061f13592cdab037297 \
-  --intel-sha 20d566d006e48aae48333858bf45be8a82df2bcad667617c621d610cc225524f \
+  --arm-sha fec4fb5607d3b13f732f7f0c75c47da5e807a627be8595a384017d875fed4c7c \
+  --intel-sha 2c3d9b8645a6cb7e595572befc43436e95ecdbe6bde8d859ad1f1b88f8fe2f18 \
   --output Casks/farna-control.rb
 ```
 
@@ -82,8 +82,8 @@ Check the committed cask matches the render script:
 ```sh
 python3 scripts/render_cask.py --check \
   --version 0.4.10 \
-  --arm-sha 00327cdd921f8603bfad2a206b614df521a0a8153c875061f13592cdab037297 \
-  --intel-sha 20d566d006e48aae48333858bf45be8a82df2bcad667617c621d610cc225524f
+  --arm-sha fec4fb5607d3b13f732f7f0c75c47da5e807a627be8595a384017d875fed4c7c \
+  --intel-sha 2c3d9b8645a6cb7e595572befc43436e95ecdbe6bde8d859ad1f1b88f8fe2f18
 ```
 
 Run the tests (standard library only, no pytest):
